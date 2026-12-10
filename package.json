@@ -1,0 +1,14 @@
+{
+  "name": "it-help-desk-ticketing-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A multi-page IT service desk application for logging, prioritising, assigning and resolving support requests.",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "node --watch backend/server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

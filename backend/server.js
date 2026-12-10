@@ -1,0 +1,10 @@
+const express=require('express'),path=require('path'),fs=require('fs');
+const app=express(),PORT=process.env.PORT||3001,FILE=path.join(__dirname,'data.json');
+app.use(express.json());app.use(express.static(path.join(__dirname,'../frontend')));
+const read=()=>{try{return JSON.parse(fs.readFileSync(FILE,'utf8'))}catch{return []}},write=x=>fs.writeFileSync(FILE,JSON.stringify(x,null,2));
+app.get('/api/health',(q,s)=>s.json({status:'ok',application:'ResolveIT'}));
+app.get('/api/tickets',(q,s)=>{let a=read(),{status,search}=q.query;if(status)a=a.filter(x=>x.status===status);if(search){let t=search.toLowerCase();a=a.filter(x=>[x.id,x.title,x.requester,x.email].some(v=>v.toLowerCase().includes(t)))}s.json(a.sort((x,y)=>y.createdAt.localeCompare(x.createdAt)))});
+app.post('/api/tickets',(q,s)=>{const {requester,email,title,description,category='Other',priority='Medium'}=q.body||{};if(![requester,email,title,description].every(x=>typeof x==='string'&&x.trim()))return s.status(400).json({error:'Complete all required fields.'});if(!['Low','Medium','High','Critical'].includes(priority))return s.status(400).json({error:'Invalid priority.'});const a=read(),t={id:'HD-'+Date.now().toString().slice(-7),requester:requester.trim(),email:email.trim(),title:title.trim(),description:description.trim(),category,priority,status:'Open',createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};a.push(t);write(a);s.status(201).json(t)});
+app.patch('/api/tickets/:id',(q,s)=>{const a=read(),t=a.find(x=>x.id===q.params.id);if(!t)return s.status(404).json({error:'Ticket not found'});const {status,priority}=q.body||{};if(status&&!['Open','In Progress','Resolved','Closed'].includes(status))return s.status(400).json({error:'Invalid status'});if(priority&&!['Low','Medium','High','Critical'].includes(priority))return s.status(400).json({error:'Invalid priority'});if(status)t.status=status;if(priority)t.priority=priority;t.updatedAt=new Date().toISOString();write(a);s.json(t)});
+app.get('*',(q,s)=>s.sendFile(path.join(__dirname,'../frontend/index.html')));
+app.listen(PORT,()=>console.log(`ResolveIT running at http://localhost:${PORT}`));
